@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Login System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="form-container">
+      <div class="form-wrapper">
+        <h2>Create Account</h2>
+        <p class="form-subtitle">Join us today</p>
+
+        <form id="registerForm" class="auth-form">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder="Enter your full name"
+              required
+            >
+            <span class="error-message" id="nameError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="Enter your email"
+              required
+            >
+            <span class="error-message" id="emailError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-input-wrapper">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password (min 6 characters)"
+                required
+              >
+              <button type="button" class="toggle-password" onclick="togglePasswordVisibility('password')">
+                👁️
+              </button>
+            </div>
+            <span class="error-message" id="passwordError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password</label>
+            <div class="password-input-wrapper">
+              <input
+                type="password"
+                id="confirmPassword"
+                name="confirmPassword"
+                placeholder="Confirm your password"
+                required
+              >
+              <button type="button" class="toggle-password" onclick="togglePasswordVisibility('confirmPassword')">
+                👁️
+              </button>
+            </div>
+            <span class="error-message" id="confirmPasswordError"></span>
+          </div>
+
+          <div id="successMessage" class="success-message"></div>
+          <div id="errorMessage" class="error-message"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="registerBtn">
+            <span class="btn-text">Register</span>
+            <span class="loader" id="registerLoader"></span>
+          </button>
+        </form>
+
+        <p class="form-footer">
+          Already have an account?
+          <a href="login.html">Login here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      // Validation
+      let isValid = true;
+
+      // Clear previous errors
+      document.getElementById('nameError').textContent = '';
+      document.getElementById('emailError').textContent = '';
+      document.getElementById('passwordError').textContent = '';
+      document.getElementById('confirmPasswordError').textContent = '';
+      document.getElementById('errorMessage').textContent = '';
+      document.getElementById('successMessage').textContent = '';
+
+      if (!name) {
+        document.getElementById('nameError').textContent = 'Name is required';
+        isValid = false;
+      } else if (name.length < 2) {
+        document.getElementById('nameError').textContent = 'Name must be at least 2 characters';
+        isValid = false;
+      }
+
+      if (!email) {
+        document.getElementById('emailError').textContent = 'Email is required';
+        isValid = false;
+      } else if (!isValidEmail(email)) {
+        document.getElementById('emailError').textContent = 'Please enter a valid email';
+        isValid = false;
+      }
+
+      if (!password) {
+        document.getElementById('passwordError').textContent = 'Password is required';
+        isValid = false;
+      } else if (password.length < 6) {
+        document.getElementById('passwordError').textContent = 'Password must be at least 6 characters';
+        isValid = false;
+      }
+
+      if (!confirmPassword) {
+        document.getElementById('confirmPasswordError').textContent = 'Confirm password is required';
+        isValid = false;
+      } else if (password !== confirmPassword) {
+        document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+        isValid = false;
+      }
+
+      if (!isValid) return;
+
+      // Show loader
+      const registerBtn = document.getElementById('registerBtn');
+      const registerLoader = document.getElementById('registerLoader');
+      const btnText = registerBtn.querySelector('.btn-text');
+      registerBtn.disabled = true;
+      registerLoader.style.display = 'inline-block';
+
+      try {
+        const response = await fetch('http://localhost:5000/api/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            password,
+            confirmPassword,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          // Save token to localStorage
+          localStorage.setItem('token', data.token);
+          document.getElementById('successMessage').textContent = 'Registration successful! Redirecting to dashboard...';
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1500);
+        } else {
+          document.getElementById('errorMessage').textContent = data.message || 'Registration failed';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('errorMessage').textContent = 'Registration failed. Please try again.';
+      } finally {
+        registerBtn.disabled = false;
+        registerLoader.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Login System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="form-container">
+      <div class="form-wrapper">
+        <h2>Welcome Back</h2>
+        <p class="form-subtitle">Login to your account</p>
+
+        <form id="loginForm" class="auth-form">
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="Enter your email"
+              required
+            >
+            <span class="error-message" id="emailError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-input-wrapper">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                required
+              >
+              <button type="button" class="toggle-password" onclick="togglePasswordVisibility('password')">
+                👁️
+              </button>
+            </div>
+            <span class="error-message" id="passwordError"></span>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="rememberMe" name="rememberMe">
+            <label for="rememberMe">Remember me</label>
+          </div>
+
+          <div id="successMessage" class="success-message"></div>
+          <div id="errorMessage" class="error-message"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+            <span class="btn-text">Login</span>
+            <span class="loader" id="loginLoader"></span>
+          </button>
+        </form>
+
+        <p class="form-footer">
+          Don't have an account?
+          <a href="register.html">Register here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // Check if user was remembered
+    window.addEventListener('load', () => {
+      const savedEmail = localStorage.getItem('savedEmail');
+      const rememberMe = localStorage.getItem('rememberMe');
+
+      if (rememberMe === 'true' && savedEmail) {
+        document.getElementById('email').value = savedEmail;
+        document.getElementById('rememberMe').checked = true;
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const rememberMe = document.getElementById('rememberMe').checked;
+
+      // Validation
+      let isValid = true;
+
+      // Clear previous errors
+      document.getElementById('emailError').textContent = '';
+      document.getElementById('passwordError').textContent = '';
+      document.getElementById('errorMessage').textContent = '';
+      document.getElementById('successMessage').textContent = '';
+
+      if (!email) {
+        document.getElementById('emailError').textContent = 'Email is required';
+        isValid = false;
+      } else if (!isValidEmail(email)) {
+        document.getElementById('emailError').textContent = 'Please enter a valid email';
+        isValid = false;
+      }
+
+      if (!password) {
+        document.getElementById('passwordError').textContent = 'Password is required';
+        isValid = false;
+      }
+
+      if (!isValid) return;
+
+      // Show loader
+      const loginBtn = document.getElementById('loginBtn');
+      const loginLoader = document.getElementById('loginLoader');
+      loginBtn.disabled = true;
+      loginLoader.style.display = 'inline-block';
+
+      try {
+        const response = await fetch('http://localhost:5000/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          // Save token to localStorage
+          localStorage.setItem('token', data.token);
+
+          // Handle remember me
+          if (rememberMe) {
+            localStorage.setItem('savedEmail', email);
+            localStorage.setItem('rememberMe', 'true');
+          } else {
+            localStorage.removeItem('savedEmail');
+            localStorage.setItem('rememberMe', 'false');
+          }
+
+          document.getElementById('successMessage').textContent = 'Login successful! Redirecting to dashboard...';
+          setTimeout(() => {
+            window.location.href = 'dashboard.html';
+          }, 1500);
+        } else {
+          document.getElementById('errorMessage').textContent = data.message || 'Login failed';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('errorMessage').textContent = 'Login failed. Please try again.';
+      } finally {
+        loginBtn.disabled = false;
+        loginLoader.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>

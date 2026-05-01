@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Login System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <nav class="navbar">
+      <div class="navbar-content">
+        <h1 class="navbar-title">Dashboard</h1>
+        <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="dashboard-content">
+        <div class="welcome-card">
+          <h2>Welcome, <span id="userName"></span>!</h2>
+          <p>You have successfully logged in to your account.</p>
+        </div>
+
+        <div class="user-info-card">
+          <h3>Your Profile Information</h3>
+          <div class="info-group">
+            <label>Name:</label>
+            <p id="userNameDisplay"></p>
+          </div>
+          <div class="info-group">
+            <label>Email:</label>
+            <p id="userEmailDisplay"></p>
+          </div>
+          <div class="info-group">
+            <label>Member Since:</label>
+            <p id="userCreatedDisplay"></p>
+          </div>
+        </div>
+
+        <div class="features-card">
+          <h3>Features</h3>
+          <ul>
+            <li>✅ Secure JWT Authentication</li>
+            <li>✅ Password Hashing with bcrypt</li>
+            <li>✅ MongoDB Database</li>
+            <li>✅ Responsive Design</li>
+            <li>✅ Form Validation</li>
+            <li>✅ Protected Routes</li>
+          </ul>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // Check if user is logged in
+    window.addEventListener('load', async () => {
+      const token = localStorage.getItem('token');
+
+      if (!token) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      // Fetch dashboard data
+      try {
+        const response = await fetch('http://localhost:5000/api/auth/dashboard', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          const user = data.user;
+          document.getElementById('userName').textContent = user.name.split(' ')[0];
+          document.getElementById('userNameDisplay').textContent = user.name;
+          document.getElementById('userEmailDisplay').textContent = user.email;
+          
+          const createdDate = new Date(user.createdAt).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+          document.getElementById('userCreatedDisplay').textContent = createdDate;
+        } else {
+          document.getElementById('errorMessage').textContent = 'Failed to load user data';
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('errorMessage').textContent = 'Error loading dashboard data';
+      }
+    });
+
+    // Logout handler
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const token = localStorage.getItem('token');
+
+      try {
+        await fetch('http://localhost:5000/api/auth/logout', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+      } catch (error) {
+        console.error('Logout error:', error);
+      }
+
+      // Clear localStorage
+      localStorage.removeItem('token');
+      localStorage.removeItem('savedEmail');
+      localStorage.removeItem('rememberMe');
+
+      // Redirect to login
+      window.location.href = 'login.html';
+    });
+  </script>
+</body>
+</html>
